@@ -3,276 +3,748 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Panel - FF SHOP BD</title>
+  <title>Admin Panel — FF SHOP BD</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/app.js"></script>
   <style>
-    :root { --bg: #0b0e14; --card: #141923; --border: rgba(255,255,255,0.1); --accent: #ff5e00; --text: #f1f5f9; --muted: #94a3b8; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg: #080b12; --card: #111723; --card-2: #0d121c; --border: rgba(255,255,255,0.09);
+      --accent: #ff5e00; --accent-2: #ff8c00; --text: #f1f5f9; --muted: #94a3b8;
+      --green: #10b981; --red: #ef4444; --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
-    .brand { font-size: 18px; font-weight: 800; color: #fff; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 50;
+    }
+    .brand { font-size: 18px; font-weight: 900; letter-spacing: -.3px; }
     .brand span { color: var(--accent); }
-    .wrap { max-width: 1180px; margin: 22px auto; padding: 0 16px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
-    .tab { padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 14px; }
-    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .wrap { max-width: 1240px; margin: 20px auto 50px; padding: 0 16px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px 16px; }
+    .stat-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 700; }
+    .stat-val { font-size: 24px; font-weight: 900; margin-top: 4px; color: #fff; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab {
+      padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--muted); cursor: pointer; font-weight: 700; font-size: 13.5px;
+    }
+    .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; border-color: transparent; }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
     .panel.active { display: block; }
-    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: #0d1119; color: #fff; font-size: 14px; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-    .btn { padding: 10px 16px; border: none; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; font-size: 14px; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; border: none; cursor: pointer; font-weight: 600; }
-    .btn-danger { background: #dc2626; color: #fff; }
-    .btn-green { background: #10b981; color: #fff; }
+    h3 { margin: 0 0 14px; font-size: 17px; }
+    label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card-2); color: #fff; font-size: 13.5px;
+    }
+    input[type="checkbox"] { width: auto; accent-color: var(--accent); transform: scale(1.15); }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .row-inline { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      padding: 10px 16px; border: none; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; font-weight: 800; cursor: pointer; font-size: 13.5px; white-space: nowrap;
+    }
+    .btn-sec { background: #263244; color: #e2e8f0; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-blue { background: var(--blue); color: #fff; }
+    .msg { margin-top: 10px; font-size: 13px; font-weight: 600; min-height: 18px; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .msg { margin-top: 10px; font-size: 13px; color: #34d399; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 700; font-size: 11.5px; text-transform: uppercase; }
+    .thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #1e293b; border: 1px solid var(--border); }
+    .banner-thumb { width: 110px; height: 48px; border-radius: 8px; object-fit: cover; background: #1e293b; border: 1px solid var(--border); }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+    .pill-like { background: rgba(255,94,0,.2); color: #fb923c; }
+    .pill-topup { background: rgba(16,185,129,.2); color: #34d399; }
+    .pill-guild { background: rgba(139,92,246,.2); color: #a78bfa; }
+    .pill-manual { background: rgba(59,130,246,.2); color: #60a5fa; }
+    .variant-row { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .upload-label {
+      display: inline-flex; align-items: center; justify-content: center; padding: 10px 12px;
+      border-radius: 10px; background: #1e293b; border: 1px dashed #475569; color: #cbd5e1;
+      font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; margin: 0;
+    }
+    .upload-label:hover { border-color: var(--accent); color: #fff; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13.5px; color: #cbd5e1; }
+    .check-row label { margin: 0; color: #cbd5e1; cursor: pointer; }
   </style>
 </head>
-<body>
+<body data-page="admin">
+
   <div class="topbar">
     <div class="brand">FF <span>SHOP BD</span> — Admin Panel</div>
-    <div style="display:flex;gap:10px;align-items:center;">
-      <a href="/" style="color:#cbd5e1;text-decoration:none;font-size:13px;">← View Store</a>
-      <button class="btn-sm btn-danger" onclick="adminLogout()">Logout</button>
+    <div class="row-inline">
+      <a href="/" class="btn-sm btn-sec" style="text-decoration:none;">← View Store</a>
+      <button class="btn-sm btn-danger" id="logoutBtn" style="display:none;" onclick="adminLogout()">Logout</button>
     </div>
   </div>
 
   <div class="wrap">
-    <!-- Login Box -->
-    <div id="admin-login-box" class="panel active" style="max-width:420px;margin:40px auto;">
-      <h2 style="margin-top:0;">Admin Login</h2>
-      <p style="font-size:13px;color:var(--muted);">Sign in with your Supabase Admin Email & Password.</p>
-      <label>Email</label>
+    <!-- ==================== ADMIN LOGIN ==================== -->
+    <div id="admin-login-box" class="panel active" style="max-width:430px;margin:48px auto;">
+      <h2 style="margin:0 0 6px;">Admin Login</h2>
+      <p style="font-size:13px;color:var(--muted);margin:0 0 14px;">Sign in with your Supabase Admin Email &amp; Password.</p>
+      <label>Admin Email</label>
       <input type="email" id="adm-email" placeholder="admin@example.com">
       <label>Password</label>
       <input type="password" id="adm-pass" placeholder="••••••••">
       <div class="msg" id="adm-login-msg" style="color:#fca5a5;"></div>
-      <button class="btn" style="width:100%;margin-top:12px;" onclick="adminLogin()">Login to Admin</button>
+      <button class="btn" style="width:100%;margin-top:10px;" onclick="adminLogin()">Login to Dashboard</button>
     </div>
 
-    <!-- Main Dashboard -->
+    <!-- ==================== DASHBOARD ==================== -->
     <div id="admin-main" style="display:none;">
-      <div class="tabs">
-        <button class="tab active" onclick="showTab('settings', this)">Site & Branding</button>
-        <button class="tab" onclick="showTab('packages', this)">Packages (Like / Topup / Guild)</button>
-        <button class="tab" onclick="showTab('apis', this)">API Config</button>
-        <button class="tab" onclick="showTab('orders', this)">Orders</button>
+
+      <!-- Stats Bar -->
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Total Orders</div><div class="stat-val" id="st-orders">0</div></div>
+        <div class="stat-card"><div class="stat-label">Pending Orders</div><div class="stat-val" style="color:#fbbf24;" id="st-pending">0</div></div>
+        <div class="stat-card"><div class="stat-label">Revenue (BDT)</div><div class="stat-val" style="color:#34d399;" id="st-revenue">৳0</div></div>
+        <div class="stat-card"><div class="stat-label">Categories</div><div class="stat-val" id="st-cats">0</div></div>
+        <div class="stat-card"><div class="stat-label">Packages</div><div class="stat-val" id="st-pkgs">0</div></div>
+        <div class="stat-card"><div class="stat-label">Banners</div><div class="stat-val" id="st-banners">0</div></div>
       </div>
 
-      <!-- Tab: Site Settings -->
+      <!-- Navigation Tabs -->
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('settings', this)">1. Site, Logo &amp; Branding</button>
+        <button class="tab" onclick="showTab('banners', this)">2. Hero Banners</button>
+        <button class="tab" onclick="showTab('categories', this)">3. Categories</button>
+        <button class="tab" onclick="showTab('packages', this)">4. Packages &amp; Prices</button>
+        <button class="tab" onclick="showTab('apis', this)">5. API Config</button>
+        <button class="tab" onclick="showTab('orders', this)">6. Orders</button>
+      </div>
+
+      <!-- ========== TAB 1: SITE, LOGO & BRANDING ========== -->
       <div id="tab-settings" class="panel active">
-        <h3 style="margin-top:0;">Site Name, Logo, Banner & Telegram Links</h3>
+        <h3>Site Name, Logo, Notice, Payment Numbers &amp; Telegram</h3>
         <div class="grid2">
           <div><label>Site Name</label><input id="set-name" value="FF SHOP BD"></div>
+          <div><label>Primary Theme Color</label><input id="set-color" value="#ff5e00"></div>
+          <div>
+            <label>Logo Image URL (or Upload)</label>
+            <div class="row-inline">
+              <input id="set-logo" placeholder="https://...">
+              <label class="upload-label">Upload<input type="file" accept="image/*" hidden onchange="uploadAsset(this, 'set-logo', 'logo')"></label>
+            </div>
+          </div>
+          <div>
+            <label>Favicon URL (or Upload)</label>
+            <div class="row-inline">
+              <input id="set-favicon" placeholder="https://...">
+              <label class="upload-label">Upload<input type="file" accept="image/*" hidden onchange="uploadAsset(this, 'set-favicon', 'favicon')"></label>
+            </div>
+          </div>
           <div><label>Telegram Channel</label><input id="set-tg-channel" value="@asmods_official"></div>
           <div><label>Owner Telegram Username</label><input id="set-tg-owner" value="@as_owner99"></div>
-          <div><label>Logo URL</label><input id="set-logo" placeholder="https://..."></div>
-          <div><label>Banner URL</label><input id="set-banner" placeholder="https://..."></div>
-          <div><label>Primary Accent Color</label><input id="set-color" value="#ff5e00"></div>
+          <div><label>bKash Manual Number</label><input id="set-bkash" placeholder="01XXXXXXXXX"></div>
+          <div><label>Nagad Manual Number</label><input id="set-nagad" placeholder="01XXXXXXXXX"></div>
+          <div><label>BDT to 1 USDT Rate</label><input type="number" step="0.01" id="set-usdt" value="125"></div>
+          <div><label>BDT to 1 INR Rate</label><input type="number" step="0.01" id="set-inr" value="1.10"></div>
         </div>
-        <label>Homepage Notice / Announcement Bar</label>
-        <input id="set-notice" placeholder="Special offer...">
-        <button class="btn" style="margin-top:14px;" onclick="saveSettings()">Save Settings</button>
+
+        <div class="grid2">
+          <div><label>Running Notice Badge</label><input id="set-notice-badge" value="NOTICE"></div>
+          <div><label>Popup Title</label><input id="set-popup-title" value="Join Our Official Telegram"></div>
+        </div>
+        <label>Running Notice Text</label>
+        <input id="set-notice" placeholder="Welcome to FF SHOP BD...">
+        <label>Popup Description</label>
+        <input id="set-popup-desc" placeholder="Fast Free Fire Like, Diamond Topup & Guild Glory">
+
+        <div class="row-inline" style="gap:24px;flex-wrap:wrap;margin-top:8px;">
+          <div class="check-row"><input type="checkbox" id="set-show-activity" checked><label for="set-show-activity">Show Recent Purchases &amp; Top Customers</label></div>
+          <div class="check-row"><input type="checkbox" id="set-show-popup" checked><label for="set-show-popup">Show Telegram Community Popup</label></div>
+        </div>
+
+        <button class="btn" style="margin-top:16px;" onclick="saveSettings()">Save Site Settings</button>
         <div id="set-msg" class="msg"></div>
       </div>
 
-      <!-- Tab: Packages -->
-      <div id="tab-packages" class="panel">
-        <h3 style="margin-top:0;">Add / Update Package</h3>
-        <input type="hidden" id="pkg-id">
+      <!-- ========== TAB 2: HERO BANNERS ========== -->
+      <div id="tab-banners" class="panel">
+        <h3>Add / Edit Hero Slider Banner</h3>
+        <input type="hidden" id="ban-id">
         <div class="grid2">
-          <div><label>Package Name</label><input id="pkg-name" placeholder="e.g. 100 Free Fire Likes"></div>
-          <div><label>Price (BDT ৳)</label><input type="number" id="pkg-price" placeholder="50"></div>
+          <div><label>Banner Title</label><input id="ban-title" placeholder="e.g. Free Fire Like Offer"></div>
+          <div>
+            <label>Banner Image URL (or Upload)</label>
+            <div class="row-inline">
+              <input id="ban-img" placeholder="https://... (recommended 1000x400)">
+              <label class="upload-label">Upload<input type="file" accept="image/*" hidden onchange="uploadAsset(this, 'ban-img', 'banners')"></label>
+            </div>
+          </div>
+          <div><label>Click Link URL (optional)</label><input id="ban-link" placeholder="https://t.me/asmods_official"></div>
+          <div><label>Sort Order</label><input type="number" id="ban-sort" value="1"></div>
+        </div>
+        <div class="check-row"><input type="checkbox" id="ban-active" checked><label for="ban-active">Active (Show on homepage slider)</label></div>
+        <div class="row-inline" style="margin-top:14px;">
+          <button class="btn" onclick="saveBanner()">Save Banner</button>
+          <button class="btn btn-sec" onclick="clearBannerForm()">Clear</button>
+        </div>
+        <div id="ban-msg" class="msg"></div>
+
+        <h3 style="margin-top:24px;">All Banners</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Preview</th><th>Title</th><th>Link</th><th>Order</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="adm-banners-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ========== TAB 3: CATEGORIES ========== -->
+      <div id="tab-categories" class="panel">
+        <h3>Add / Edit Category</h3>
+        <input type="hidden" id="cat-id">
+        <div class="grid3">
+          <div><label>Category Name</label><input id="cat-name" placeholder="e.g. Free Fire Like" oninput="autoSlug()"></div>
+          <div><label>Slug (URL / Filter Key)</label><input id="cat-slug" placeholder="free-fire-like"></div>
+          <div>
+            <label>Icon Style</label>
+            <select id="cat-icon">
+              <option value="like">Like / Thumbs Up</option>
+              <option value="diamond">Diamond Topup</option>
+              <option value="guild">Guild Glory / Shield</option>
+              <option value="mobile">Mobile</option>
+              <option value="pc">PC</option>
+              <option value="game">Gaming Controller</option>
+            </select>
+          </div>
+          <div><label>Sort Order</label><input type="number" id="cat-sort" value="1"></div>
+        </div>
+        <div class="check-row"><input type="checkbox" id="cat-active" checked><label for="cat-active">Active (Show on homepage)</label></div>
+        <div class="row-inline" style="margin-top:14px;">
+          <button class="btn" onclick="saveCategory()">Save Category</button>
+          <button class="btn btn-sec" onclick="clearCategoryForm()">Clear</button>
+        </div>
+        <div id="cat-msg" class="msg"></div>
+
+        <h3 style="margin-top:24px;">All Categories</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Name</th><th>Slug</th><th>Icon</th><th>Order</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="adm-categories-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ========== TAB 4: PACKAGES & PRICES ========== -->
+      <div id="tab-packages" class="panel">
+        <h3>Add / Update Package</h3>
+        <input type="hidden" id="pkg-id">
+        <div class="grid3">
+          <div><label>Package Name</label><input id="pkg-name" placeholder="e.g. Free Fire Instant Like"></div>
+          <div>
+            <label>Category</label>
+            <select id="pkg-category"></select>
+          </div>
           <div>
             <label>System Type</label>
             <select id="pkg-system">
               <option value="like">Free Fire Like System (Like API)</option>
               <option value="topup">Free Fire Diamond Topup System</option>
               <option value="guild">Guild Glory System</option>
+              <option value="manual">Manual / Digital Service</option>
             </select>
           </div>
-          <div><label>API Quantity / Amount (Likes / Diamonds / Glory)</label><input type="number" id="pkg-qty" value="100"></div>
-          <div><label>Package Image URL (optional)</label><input id="pkg-img" placeholder="https://..."></div>
+          <div><label>Base Price (BDT ৳)</label><input type="number" id="pkg-price" placeholder="30"></div>
+          <div><label>Old Price (Optional Strike-through)</label><input type="number" id="pkg-old-price" placeholder="50"></div>
+          <div><label>Default Quantity (Likes / Diamonds / Glory)</label><input type="number" id="pkg-qty" value="100"></div>
+          <div>
+            <label>Card Status Badge</label>
+            <select id="pkg-status">
+              <option value="online">ONLINE</option>
+              <option value="maintenance">UNDER MAINTENANCE</option>
+              <option value="offline">OFFLINE / OUT OF STOCK</option>
+            </select>
+          </div>
+          <div><label>Corner Tag (optional, e.g. Instant / BD Server)</label><input id="pkg-badge" placeholder="Instant"></div>
+          <div><label>Corner Tag Color</label><input id="pkg-badge-color" value="#ff5e00"></div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label>Package Image URL (or Upload)</label>
+            <div class="row-inline">
+              <input id="pkg-img" placeholder="https://...">
+              <label class="upload-label">Upload<input type="file" accept="image/*" hidden onchange="uploadAsset(this, 'pkg-img', 'packages')"></label>
+            </div>
+          </div>
           <div><label>Sort Order</label><input type="number" id="pkg-sort" value="1"></div>
         </div>
-        <label>Description</label>
-        <input id="pkg-desc" placeholder="Fast automated delivery">
+
+        <label>Short Description</label>
+        <input id="pkg-desc" placeholder="Instant automated delivery via API">
+
         <label>Custom Package API Endpoint (optional override)</label>
         <input id="pkg-api-url" placeholder="https://your-like-api.vercel.app/like">
-        <div style="display:flex;gap:10px;margin-top:14px;">
+
+        <!-- Dynamic Variants / Sub-Packages Builder -->
+        <div style="margin-top:16px;padding:14px;border:1px dashed var(--border);border-radius:12px;background:var(--card-2);">
+          <div class="row-inline" style="justify-content:space-between;margin-bottom:8px;">
+            <strong style="font-size:13.5px;">Price Options / Variants (Optional — e.g. 100 Likes, 500 Likes, 1000 Likes)</strong>
+            <button type="button" class="btn-sm btn-blue" onclick="addVariantRow()">+ Add Option</button>
+          </div>
+          <div id="pkg-variants-container"></div>
+          <div style="font-size:11.5px;color:var(--muted);">Leave empty for a single fixed-price package, or add multiple tiers so customers can choose inside the order popup.</div>
+        </div>
+
+        <div class="row-inline" style="gap:24px;flex-wrap:wrap;">
+          <div class="check-row"><input type="checkbox" id="pkg-active" checked><label for="pkg-active">Visible on Store</label></div>
+          <div class="check-row"><input type="checkbox" id="pkg-enabled" checked><label for="pkg-enabled">Purchase Enabled</label></div>
+        </div>
+
+        <div class="row-inline" style="margin-top:14px;">
           <button class="btn" onclick="savePackage()">Save Package</button>
-          <button class="btn" style="background:#334155;" onclick="clearPkgForm()">Clear</button>
+          <button class="btn btn-sec" onclick="clearPkgForm()">Clear</button>
         </div>
         <div id="pkg-msg" class="msg"></div>
 
         <h3 style="margin-top:24px;">All Packages</h3>
         <div style="overflow-x:auto;">
           <table>
-            <thead><tr><th>Name</th><th>System</th><th>Price</th><th>Qty</th><th>Action</th></tr></thead>
+            <thead><tr><th>Image</th><th>Name</th><th>Category</th><th>System</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
             <tbody id="adm-packages-tbody"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Tab: API Config -->
+      <!-- ========== TAB 5: API CONFIG ========== -->
       <div id="tab-apis" class="panel">
-        <h3 style="margin-top:0;">System APIs Configuration</h3>
+        <h3>System APIs Configuration</h3>
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">Configure your Free Fire Like, Namecheck, Diamond Topup, Guild Glory, and future NagorikPay APIs.</p>
         <div class="grid2">
           <div><label>Like API URL</label><input id="api-like-url" placeholder="https://..."></div>
           <div><label>Like API Key</label><input id="api-like-key" placeholder="secret-key"></div>
           <div><label>Namecheck API URL</label><input id="api-namecheck-url" placeholder="https://..."></div>
           <div><label>Diamond Topup API URL</label><input id="api-topup-url" placeholder="https://..."></div>
+          <div><label>Diamond Topup API Key</label><input id="api-topup-key" placeholder="key"></div>
           <div><label>Guild Glory API URL</label><input id="api-guild-url" placeholder="https://..."></div>
-          <div><label>NagorikPay API Key (Future)</label><input id="api-nagorik-key" placeholder="Configure later"></div>
+          <div><label>Guild Glory API Key</label><input id="api-guild-key" placeholder="key"></div>
+          <div><label>NagorikPay API Key (Future)</label><input id="api-nagorik-key" placeholder="Configure when ready"></div>
         </div>
+        <div class="check-row"><input type="checkbox" id="api-nagorik-enabled"><label for="api-nagorik-enabled">Enable NagorikPay Gateway (Future)</label></div>
         <button class="btn" style="margin-top:14px;" onclick="saveApiConfig()">Save API Config</button>
         <div id="api-msg" class="msg"></div>
       </div>
 
-      <!-- Tab: Orders -->
+      <!-- ========== TAB 6: ORDERS ========== -->
       <div id="tab-orders" class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <h3 style="margin:0;">Orders</h3>
-          <button class="btn-sm btn-green" onclick="loadOrders()">Refresh</button>
+        <div class="row-inline" style="justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;">Orders Management</h3>
+          <div class="row-inline" style="flex-wrap:wrap;">
+            <input id="ord-search" placeholder="Search UID / Code / TrxID..." style="width:210px;" oninput="renderOrdersTable()">
+            <select id="ord-filter" style="width:140px;" onchange="renderOrdersTable()">
+              <option value="all">All Status</option>
+              <option value="pending">Pending</option>
+              <option value="processing">Processing</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <button class="btn-sm btn-green" onclick="loadOrders()">Refresh</button>
+          </div>
         </div>
         <div style="overflow-x:auto;">
           <table>
-            <thead><tr><th>ID</th><th>Package</th><th>System</th><th>UID</th><th>Price</th><th>TrxID</th><th>Status</th><th>Update</th></tr></thead>
+            <thead><tr><th>Code</th><th>Customer</th><th>Package</th><th>UID / Server</th><th>Price</th><th>Payment / TrxID</th><th>Status</th><th>Action</th></tr></thead>
             <tbody id="adm-orders-tbody"></tbody>
           </table>
         </div>
       </div>
+
     </div>
   </div>
 
 <script>
 let sb = null;
-async function initAdmin() {
-  const res = await fetch('/api/config');
-  const cfg = await res.json();
-  if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
-    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-    const { data: { session } } = await sb.auth.getSession();
-    if (session) showDashboard();
-  }
+let cachedCategories = [];
+let cachedPackages = [];
+let cachedBanners = [];
+let cachedOrders = [];
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+
+async function initAdmin() {
+  sb = await window.FFShopBootstrap.getSupabase();
+  if (!sb) {
+    document.getElementById('adm-login-msg').textContent = 'Put SUPABASE_URL & SUPABASE_ANON_KEY in app.js first!';
+    return;
+  }
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) showDashboard();
+}
+
 async function adminLogin() {
   const email = document.getElementById('adm-email').value.trim();
   const password = document.getElementById('adm-pass').value;
   const msg = document.getElementById('adm-login-msg');
-  if (!sb) { msg.textContent = 'Supabase env vars missing.'; return; }
+  if (!sb) { msg.textContent = 'Supabase not configured in app.js.'; return; }
+  msg.textContent = 'Signing in...';
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) { msg.textContent = error.message; return; }
   showDashboard();
 }
+
 async function adminLogout() {
   if (sb) await sb.auth.signOut();
   location.reload();
 }
+
 function showDashboard() {
   document.getElementById('admin-login-box').style.display = 'none';
   document.getElementById('admin-main').style.display = 'block';
-  loadSettings(); loadPackages(); loadApiConfig(); loadOrders();
+  document.getElementById('logoutBtn').style.display = 'inline-block';
+  refreshAll();
 }
+
+async function refreshAll() {
+  await Promise.all([loadSettings(), loadBanners(), loadCategories(), loadPackages(), loadApiConfig(), loadOrders()]);
+}
+
 function showTab(name, el) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p => { if (p.id.startsWith('tab-')) p.classList.remove('active'); });
   el.classList.add('active');
   document.getElementById('tab-' + name).classList.add('active');
 }
+
+/* ---------- Supabase Storage Image Uploader ---------- */
+async function uploadAsset(fileInput, targetInputId, folder) {
+  const file = fileInput.files && fileInput.files[0];
+  if (!file || !sb) return;
+  const target = document.getElementById(targetInputId);
+  const oldVal = target.value;
+  target.value = 'Uploading image...';
+  const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+  const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.${ext}`;
+  const bucket = window.FFShopBootstrap.config.STORAGE_BUCKET || 'ff-shop-assets';
+
+  const { error } = await sb.storage.from(bucket).upload(path, file, { upsert: true });
+  if (error) {
+    alert('Upload failed (make sure you ran supabase_schema.sql to create bucket "' + bucket + '"): ' + error.message);
+    target.value = oldVal;
+    return;
+  }
+  const { data } = sb.storage.from(bucket).getPublicUrl(path);
+  target.value = data.publicUrl;
+}
+
+/* ---------- 1. Site Settings ---------- */
 async function loadSettings() {
-  const { data } = await sb.from('site_settings').select('*').eq('id', 1).single();
+  const { data } = await sb.from('site_settings').select('*').eq('id', 1).maybeSingle();
   if (!data) return;
   document.getElementById('set-name').value = data.site_name || 'FF SHOP BD';
+  document.getElementById('set-color').value = data.primary_color || '#ff5e00';
+  document.getElementById('set-logo').value = data.logo_url || '';
+  document.getElementById('set-favicon').value = data.favicon_url || '';
   document.getElementById('set-tg-channel').value = data.telegram_channel || '@asmods_official';
   document.getElementById('set-tg-owner').value = data.telegram_owner || '@as_owner99';
-  document.getElementById('set-logo').value = data.logo_url || '';
-  document.getElementById('set-banner').value = data.banner_url || '';
-  document.getElementById('set-color').value = data.primary_color || '#ff5e00';
-  document.getElementById('set-notice').value = data.notice || '';
+  document.getElementById('set-bkash').value = data.bkash_number || '';
+  document.getElementById('set-nagad').value = data.nagad_number || '';
+  document.getElementById('set-usdt').value = data.bdt_to_usdt || 125;
+  document.getElementById('set-inr').value = data.bdt_to_inr || 1.10;
+  document.getElementById('set-notice-badge').value = data.notice_badge || 'NOTICE';
+  document.getElementById('set-notice').value = data.notice_text || '';
+  document.getElementById('set-popup-title').value = data.popup_title || '';
+  document.getElementById('set-popup-desc').value = data.popup_description || '';
+  document.getElementById('set-show-activity').checked = data.show_activity !== false;
+  document.getElementById('set-show-popup').checked = data.show_tg_popup !== false;
 }
+
 async function saveSettings() {
   const payload = {
     id: 1,
-    site_name: document.getElementById('set-name').value.trim(),
-    telegram_channel: document.getElementById('set-tg-channel').value.trim(),
-    telegram_owner: document.getElementById('set-tg-owner').value.trim(),
+    site_name: document.getElementById('set-name').value.trim() || 'FF SHOP BD',
+    primary_color: document.getElementById('set-color').value.trim() || '#ff5e00',
     logo_url: document.getElementById('set-logo').value.trim(),
-    banner_url: document.getElementById('set-banner').value.trim(),
-    primary_color: document.getElementById('set-color').value.trim(),
-    notice: document.getElementById('set-notice').value.trim()
+    favicon_url: document.getElementById('set-favicon').value.trim(),
+    telegram_channel: document.getElementById('set-tg-channel').value.trim() || '@asmods_official',
+    telegram_owner: document.getElementById('set-tg-owner').value.trim() || '@as_owner99',
+    bkash_number: document.getElementById('set-bkash').value.trim(),
+    nagad_number: document.getElementById('set-nagad').value.trim(),
+    bdt_to_usdt: Number(document.getElementById('set-usdt').value) || 125,
+    bdt_to_inr: Number(document.getElementById('set-inr').value) || 1.10,
+    notice_badge: document.getElementById('set-notice-badge').value.trim() || 'NOTICE',
+    notice_text: document.getElementById('set-notice').value.trim(),
+    popup_title: document.getElementById('set-popup-title').value.trim(),
+    popup_description: document.getElementById('set-popup-desc').value.trim(),
+    show_activity: document.getElementById('set-show-activity').checked,
+    show_tg_popup: document.getElementById('set-show-popup').checked
   };
   const { error } = await sb.from('site_settings').upsert(payload);
-  document.getElementById('set-msg').textContent = error ? 'Error: ' + error.message : '✅ Settings saved!';
+  const el = document.getElementById('set-msg');
+  el.style.color = error ? '#ef4444' : '#34d399';
+  el.textContent = error ? 'Error: ' + error.message : '✅ Site settings saved!';
 }
+
+/* ---------- 2. Hero Banners ---------- */
+async function loadBanners() {
+  const { data } = await sb.from('banners').select('*').order('sort_order', { ascending: true });
+  cachedBanners = data || [];
+  document.getElementById('st-banners').textContent = cachedBanners.length;
+  document.getElementById('adm-banners-tbody').innerHTML = cachedBanners.map(b => `
+    <tr>
+      <td><img class="banner-thumb" src="${esc(b.image_url)}" alt=""></td>
+      <td><strong>${esc(b.title || 'Banner')}</strong></td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(b.link_url || '-')}</td>
+      <td>${b.sort_order || 1}</td>
+      <td>${b.is_active ? '🟢 Active' : '⚪ Hidden'}</td>
+      <td>
+        <button class="btn-sm btn-green" onclick="editBanner(${b.id})">Edit</button>
+        <button class="btn-sm btn-danger" onclick="delBanner(${b.id})">Del</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No banners yet.</td></tr>';
+}
+
+function editBanner(id) {
+  const b = cachedBanners.find(x => x.id === id);
+  if (!b) return;
+  document.getElementById('ban-id').value = b.id;
+  document.getElementById('ban-title').value = b.title || '';
+  document.getElementById('ban-img').value = b.image_url || '';
+  document.getElementById('ban-link').value = b.link_url || '';
+  document.getElementById('ban-sort').value = b.sort_order || 1;
+  document.getElementById('ban-active').checked = b.is_active !== false;
+}
+function clearBannerForm() {
+  ['ban-id','ban-title','ban-img','ban-link'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ban-sort').value = 1;
+  document.getElementById('ban-active').checked = true;
+}
+async function saveBanner() {
+  const id = document.getElementById('ban-id').value;
+  const img = document.getElementById('ban-img').value.trim();
+  const msg = document.getElementById('ban-msg');
+  if (!img) { msg.style.color = '#ef4444'; msg.textContent = 'Banner Image URL is required.'; return; }
+  const payload = {
+    title: document.getElementById('ban-title').value.trim(),
+    image_url: img,
+    link_url: document.getElementById('ban-link').value.trim(),
+    sort_order: Number(document.getElementById('ban-sort').value) || 1,
+    is_active: document.getElementById('ban-active').checked
+  };
+  const { error } = id ? await sb.from('banners').update(payload).eq('id', id) : await sb.from('banners').insert(payload);
+  msg.style.color = error ? '#ef4444' : '#34d399';
+  msg.textContent = error ? 'Error: ' + error.message : '✅ Banner saved!';
+  if (!error) { clearBannerForm(); loadBanners(); }
+}
+async function delBanner(id) {
+  if (!confirm('Delete this banner?')) return;
+  await sb.from('banners').delete().eq('id', id);
+  loadBanners();
+}
+
+/* ---------- 3. Categories ---------- */
+function autoSlug() {
+  if (document.getElementById('cat-id').value) return;
+  const val = document.getElementById('cat-name').value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  document.getElementById('cat-slug').value = val;
+}
+async function loadCategories() {
+  const { data } = await sb.from('categories').select('*').order('sort_order', { ascending: true });
+  cachedCategories = data || [];
+  document.getElementById('st-cats').textContent = cachedCategories.length;
+  const sel = document.getElementById('pkg-category');
+  sel.innerHTML = cachedCategories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') || '<option value="">-- Add a category first --</option>';
+
+  document.getElementById('adm-categories-tbody').innerHTML = cachedCategories.map(c => `
+    <tr>
+      <td><strong>${esc(c.name)}</strong></td>
+      <td><code>${esc(c.slug)}</code></td>
+      <td>${esc(c.icon_type || 'game')}</td>
+      <td>${c.sort_order || 1}</td>
+      <td>${c.is_active ? '🟢 Active' : '⚪ Hidden'}</td>
+      <td>
+        <button class="btn-sm btn-green" onclick="editCategory(${c.id})">Edit</button>
+        <button class="btn-sm btn-danger" onclick="delCategory(${c.id})">Del</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted);">No categories yet.</td></tr>';
+}
+function editCategory(id) {
+  const c = cachedCategories.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('cat-id').value = c.id;
+  document.getElementById('cat-name').value = c.name;
+  document.getElementById('cat-slug').value = c.slug;
+  document.getElementById('cat-icon').value = c.icon_type || 'game';
+  document.getElementById('cat-sort').value = c.sort_order || 1;
+  document.getElementById('cat-active').checked = c.is_active !== false;
+}
+function clearCategoryForm() {
+  ['cat-id','cat-name','cat-slug'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('cat-sort').value = 1;
+  document.getElementById('cat-active').checked = true;
+}
+async function saveCategory() {
+  const id = document.getElementById('cat-id').value;
+  const name = document.getElementById('cat-name').value.trim();
+  const slug = document.getElementById('cat-slug').value.trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const msg = document.getElementById('cat-msg');
+  if (!name) { msg.style.color = '#ef4444'; msg.textContent = 'Category name is required.'; return; }
+  const payload = {
+    name,
+    slug,
+    icon_type: document.getElementById('cat-icon').value,
+    sort_order: Number(document.getElementById('cat-sort').value) || 1,
+    is_active: document.getElementById('cat-active').checked
+  };
+  const { error } = id ? await sb.from('categories').update(payload).eq('id', id) : await sb.from('categories').insert(payload);
+  msg.style.color = error ? '#ef4444' : '#34d399';
+  msg.textContent = error ? 'Error: ' + error.message : '✅ Category saved!';
+  if (!error) { clearCategoryForm(); loadCategories(); }
+}
+async function delCategory(id) {
+  if (!confirm('Delete this category?')) return;
+  await sb.from('categories').delete().eq('id', id);
+  loadCategories();
+}
+
+/* ---------- 4. Packages & Variants ---------- */
+function addVariantRow(v = { label: '', price: '', qty: '' }) {
+  const wrap = document.getElementById('pkg-variants-container');
+  const row = document.createElement('div');
+  row.className = 'variant-row';
+  row.innerHTML = `
+    <input class="v-label" placeholder="Option Label (e.g. 100 Likes)" value="${esc(v.label || '')}">
+    <input class="v-price" type="number" placeholder="Price ৳" value="${esc(v.price ?? '')}">
+    <input class="v-qty" type="number" placeholder="Qty" value="${esc(v.qty ?? '')}">
+    <button type="button" class="btn-sm btn-danger" onclick="this.parentElement.remove()">✕</button>`;
+  wrap.appendChild(row);
+}
+
+function getVariantsFromForm() {
+  const out = [];
+  document.querySelectorAll('#pkg-variants-container .variant-row').forEach(r => {
+    const label = r.querySelector('.v-label').value.trim();
+    const price = Number(r.querySelector('.v-price').value);
+    const qty = Number(r.querySelector('.v-qty').value || 0);
+    if (label && !isNaN(price)) out.push({ label, price, qty });
+  });
+  return out;
+}
+
 async function loadPackages() {
   const { data } = await sb.from('packages').select('*').order('sort_order', { ascending: true });
-  const tb = document.getElementById('adm-packages-tbody');
-  tb.innerHTML = (data || []).map(p => `
+  cachedPackages = data || [];
+  document.getElementById('st-pkgs').textContent = cachedPackages.length;
+  const catMap = Object.fromEntries(cachedCategories.map(c => [String(c.id), c.name]));
+
+  document.getElementById('adm-packages-tbody').innerHTML = cachedPackages.map(p => `
     <tr>
-      <td>${p.name}</td>
-      <td>${p.system_type}</td>
-      <td>৳${p.price}</td>
-      <td>${p.quantity || 0}</td>
+      <td>${p.image_url ? `<img class="thumb" src="${esc(p.image_url)}" alt="">` : '<div class="thumb"></div>'}</td>
+      <td><strong>${esc(p.name)}</strong>${Array.isArray(p.variants) && p.variants.length ? `<div style="font-size:11px;color:var(--muted);">${p.variants.length} options</div>` : ''}</td>
+      <td>${esc(catMap[String(p.category_id)] || 'Uncategorized')}</td>
+      <td><span class="pill pill-${esc(p.system_type || 'like')}">${esc(p.system_type || 'like')}</span></td>
+      <td><strong>৳${p.price}</strong></td>
+      <td>${esc(p.status || 'online')} ${p.is_active ? '' : '(Hidden)'}</td>
       <td>
-        <button class="btn-sm btn-green" onclick='editPkg(${JSON.stringify(p).replace(/'/g,"&apos;")})'>Edit</button>
-        <button class="btn-sm btn-danger" onclick="delPkg('${p.id}')">Del</button>
+        <button class="btn-sm btn-green" onclick="editPkg(${p.id})">Edit</button>
+        <button class="btn-sm btn-danger" onclick="delPkg(${p.id})">Del</button>
       </td>
-    </tr>`).join('');
+    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted);">No packages yet. Add your first package above!</td></tr>';
 }
-function editPkg(p) {
+
+function editPkg(id) {
+  const p = cachedPackages.find(x => x.id === id);
+  if (!p) return;
   document.getElementById('pkg-id').value = p.id;
-  document.getElementById('pkg-name').value = p.name;
-  document.getElementById('pkg-price').value = p.price;
-  document.getElementById('pkg-system').value = p.system_type;
-  document.getElementById('pkg-qty').value = p.quantity || 100;
+  document.getElementById('pkg-name').value = p.name || '';
+  document.getElementById('pkg-category').value = p.category_id || '';
+  document.getElementById('pkg-system').value = p.system_type || 'like';
+  document.getElementById('pkg-price').value = p.price ?? '';
+  document.getElementById('pkg-old-price').value = p.old_price ?? '';
+  document.getElementById('pkg-qty').value = p.quantity ?? 100;
+  document.getElementById('pkg-status').value = p.status || 'online';
+  document.getElementById('pkg-badge').value = p.corner_badge || '';
+  document.getElementById('pkg-badge-color').value = p.corner_color || '#ff5e00';
   document.getElementById('pkg-img').value = p.image_url || '';
   document.getElementById('pkg-sort').value = p.sort_order || 1;
   document.getElementById('pkg-desc').value = p.description || '';
   document.getElementById('pkg-api-url').value = p.custom_api_url || '';
+  document.getElementById('pkg-active').checked = p.is_active !== false;
+  document.getElementById('pkg-enabled').checked = p.purchase_enabled !== false;
+
+  const wrap = document.getElementById('pkg-variants-container');
+  wrap.innerHTML = '';
+  (Array.isArray(p.variants) ? p.variants : []).forEach(v => addVariantRow(v));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
 function clearPkgForm() {
-  document.getElementById('pkg-id').value = '';
-  ['pkg-name','pkg-price','pkg-img','pkg-desc','pkg-api-url'].forEach(id => document.getElementById(id).value = '');
+  ['pkg-id','pkg-name','pkg-price','pkg-old-price','pkg-badge','pkg-img','pkg-desc','pkg-api-url'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('pkg-qty').value = 100;
+  document.getElementById('pkg-sort').value = 1;
+  document.getElementById('pkg-status').value = 'online';
+  document.getElementById('pkg-badge-color').value = '#ff5e00';
+  document.getElementById('pkg-active').checked = true;
+  document.getElementById('pkg-enabled').checked = true;
+  document.getElementById('pkg-variants-container').innerHTML = '';
 }
+
 async function savePackage() {
   const id = document.getElementById('pkg-id').value;
+  const name = document.getElementById('pkg-name').value.trim();
+  const msg = document.getElementById('pkg-msg');
+  if (!name) { msg.style.color = '#ef4444'; msg.textContent = 'Package name is required.'; return; }
+  const variants = getVariantsFromForm();
+  let basePrice = Number(document.getElementById('pkg-price').value || 0);
+  if (!basePrice && variants.length) basePrice = Math.min(...variants.map(v => v.price));
+
   const payload = {
-    name: document.getElementById('pkg-name').value.trim(),
-    price: Number(document.getElementById('pkg-price').value || 0),
+    name,
+    category_id: document.getElementById('pkg-category').value ? Number(document.getElementById('pkg-category').value) : null,
     system_type: document.getElementById('pkg-system').value,
+    price: basePrice,
+    old_price: document.getElementById('pkg-old-price').value ? Number(document.getElementById('pkg-old-price').value) : null,
     quantity: Number(document.getElementById('pkg-qty').value || 100),
+    status: document.getElementById('pkg-status').value,
+    corner_badge: document.getElementById('pkg-badge').value.trim(),
+    corner_color: document.getElementById('pkg-badge-color').value.trim() || '#ff5e00',
     image_url: document.getElementById('pkg-img').value.trim(),
     sort_order: Number(document.getElementById('pkg-sort').value || 1),
     description: document.getElementById('pkg-desc').value.trim(),
     custom_api_url: document.getElementById('pkg-api-url').value.trim(),
-    is_active: true
+    variants,
+    is_active: document.getElementById('pkg-active').checked,
+    purchase_enabled: document.getElementById('pkg-enabled').checked
   };
-  const { error } = id
-    ? await sb.from('packages').update(payload).eq('id', id)
-    : await sb.from('packages').insert(payload);
-  document.getElementById('pkg-msg').textContent = error ? 'Error: ' + error.message : '✅ Package saved!';
-  clearPkgForm();
-  loadPackages();
+  const { error } = id ? await sb.from('packages').update(payload).eq('id', id) : await sb.from('packages').insert(payload);
+  msg.style.color = error ? '#ef4444' : '#34d399';
+  msg.textContent = error ? 'Error: ' + error.message : '✅ Package saved!';
+  if (!error) { clearPkgForm(); loadPackages(); }
 }
+
 async function delPkg(id) {
   if (!confirm('Delete this package?')) return;
   await sb.from('packages').delete().eq('id', id);
   loadPackages();
 }
+
+/* ---------- 5. API Config ---------- */
 async function loadApiConfig() {
-  const { data } = await sb.from('api_configs').select('*').eq('id', 1).single();
+  const { data } = await sb.from('api_configs').select('*').eq('id', 1).maybeSingle();
   if (!data) return;
   document.getElementById('api-like-url').value = data.like_api_url || '';
   document.getElementById('api-like-key').value = data.like_api_key || '';
   document.getElementById('api-namecheck-url').value = data.namecheck_api_url || '';
   document.getElementById('api-topup-url').value = data.topup_api_url || '';
+  document.getElementById('api-topup-key').value = data.topup_api_key || '';
   document.getElementById('api-guild-url').value = data.guild_api_url || '';
+  document.getElementById('api-guild-key').value = data.guild_api_key || '';
   document.getElementById('api-nagorik-key').value = data.nagorikpay_api_key || '';
+  document.getElementById('api-nagorik-enabled').checked = !!data.nagorikpay_enabled;
 }
+
 async function saveApiConfig() {
   const payload = {
     id: 1,
@@ -280,38 +752,89 @@ async function saveApiConfig() {
     like_api_key: document.getElementById('api-like-key').value.trim(),
     namecheck_api_url: document.getElementById('api-namecheck-url').value.trim(),
     topup_api_url: document.getElementById('api-topup-url').value.trim(),
+    topup_api_key: document.getElementById('api-topup-key').value.trim(),
     guild_api_url: document.getElementById('api-guild-url').value.trim(),
-    nagorikpay_api_key: document.getElementById('api-nagorik-key').value.trim()
+    guild_api_key: document.getElementById('api-guild-key').value.trim(),
+    nagorikpay_api_key: document.getElementById('api-nagorik-key').value.trim(),
+    nagorikpay_enabled: document.getElementById('api-nagorik-enabled').checked
   };
   const { error } = await sb.from('api_configs').upsert(payload);
-  document.getElementById('api-msg').textContent = error ? 'Error: ' + error.message : '✅ API Config saved!';
+  const el = document.getElementById('api-msg');
+  el.style.color = error ? '#ef4444' : '#34d399';
+  el.textContent = error ? 'Error: ' + error.message : '✅ API Config saved!';
 }
+
+/* ---------- 6. Orders ---------- */
 async function loadOrders() {
-  const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
-  const tb = document.getElementById('adm-orders-tbody');
-  tb.innerHTML = (data || []).map(o => `
+  const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(100);
+  cachedOrders = data || [];
+  document.getElementById('st-orders').textContent = cachedOrders.length;
+  document.getElementById('st-pending').textContent = cachedOrders.filter(o => o.status === 'pending').length;
+  const rev = cachedOrders.filter(o => o.status !== 'cancelled').reduce((s, o) => s + (Number(o.price) || 0), 0);
+  document.getElementById('st-revenue').textContent = '৳' + Math.round(rev).toLocaleString();
+  renderOrdersTable();
+}
+
+function renderOrdersTable() {
+  const q = (document.getElementById('ord-search')?.value || '').trim().toLowerCase();
+  const st = document.getElementById('ord-filter')?.value || 'all';
+  const rows = cachedOrders.filter(o => {
+    if (st !== 'all' && o.status !== st) return false;
+    if (q && !`${o.order_code || ''} ${o.target_uid || ''} ${o.trx_id || ''} ${o.customer_name || ''}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  document.getElementById('adm-orders-tbody').innerHTML = rows.map(o => `
     <tr>
-      <td>#${o.id}</td>
-      <td>${o.package_name || ''}</td>
-      <td>${o.system_type}</td>
-      <td>${o.target_uid}</td>
-      <td>৳${o.price}</td>
-      <td>${o.trx_id || '-'}</td>
-      <td><strong>${o.status}</strong></td>
+      <td><code>${esc(o.order_code || '#' + o.id)}</code></td>
+      <td>${esc(o.customer_name || 'Guest')}</td>
+      <td><strong>${esc(o.package_name || '')}</strong>${o.variant_label ? `<div style="font-size:11px;color:var(--muted);">${esc(o.variant_label)}</div>` : ''}</td>
+      <td>${esc(o.target_uid)} <span style="color:var(--muted);">(${esc(o.server || 'BD')})</span></td>
+      <td><strong>৳${o.price}</strong></td>
+      <td>${esc(o.payment_method || '')}<div style="font-size:11px;color:var(--muted);">${esc(o.trx_id || '-')}</div></td>
       <td>
-        <select onchange="updateOrderStatus('${o.id}', this.value)" style="width:auto;padding:4px 6px;">
+        <select onchange="updateOrderStatus(${o.id}, this.value)" style="width:auto;padding:5px 7px;">
           <option ${o.status==='pending'?'selected':''} value="pending">pending</option>
           <option ${o.status==='processing'?'selected':''} value="processing">processing</option>
           <option ${o.status==='completed'?'selected':''} value="completed">completed</option>
           <option ${o.status==='cancelled'?'selected':''} value="cancelled">cancelled</option>
         </select>
       </td>
-    </tr>`).join('');
+      <td>
+        ${o.system_type === 'like' ? `<button class="btn-sm btn-blue" onclick="triggerLikeForOrder(${o.id})">Send Like</button>` : ''}
+        <button class="btn-sm btn-danger" onclick="delOrder(${o.id})">Del</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="8" style="color:var(--muted);">No matching orders.</td></tr>';
 }
+
 async function updateOrderStatus(id, status) {
   await sb.from('orders').update({ status }).eq('id', id);
   loadOrders();
 }
+
+async function triggerLikeForOrder(id) {
+  const o = cachedOrders.find(x => x.id === id);
+  if (!o) return;
+  try {
+    const res = await fetch('/api/like-api', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid: o.target_uid, server: o.server || 'BD', quantity: o.quantity || 100 })
+    });
+    const data = await res.json();
+    alert(data.ok ? '✅ Like API sent: ' + JSON.stringify(data.result) : '⚠️ ' + (data.error || 'Failed'));
+    if (data.ok) updateOrderStatus(id, 'completed');
+  } catch (e) {
+    alert('Like API endpoint (/api/like-api) requires Vercel deployment.');
+  }
+}
+
+async function delOrder(id) {
+  if (!confirm('Delete this order?')) return;
+  await sb.from('orders').delete().eq('id', id);
+  loadOrders();
+}
+
 document.addEventListener('DOMContentLoaded', initAdmin);
 </script>
 </body>
