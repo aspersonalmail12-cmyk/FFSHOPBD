@@ -1,0 +1,6 @@
+{
+  "name": "ff-shop-bd",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FF SHOP BD - Consolidated SPA + Admin Panel + Supabase + Vercel APIs"
+}

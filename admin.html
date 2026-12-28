@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - FF SHOP BD</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --bg: #0b0e14; --card: #141923; --border: rgba(255,255,255,0.1); --accent: #ff5e00; --text: #f1f5f9; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 20; }
+    .brand { font-size: 18px; font-weight: 800; color: #fff; }
+    .brand span { color: var(--accent); }
+    .wrap { max-width: 1180px; margin: 22px auto; padding: 0 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab { padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; font-weight: 600; font-size: 14px; }
+    .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .panel { display: none; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+    .panel.active { display: block; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border); background: #0d1119; color: #fff; font-size: 14px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .btn { padding: 10px 16px; border: none; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 700; cursor: pointer; font-size: 14px; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-green { background: #10b981; color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .msg { margin-top: 10px; font-size: 13px; color: #34d399; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">FF <span>SHOP BD</span> — Admin Panel</div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a href="/" style="color:#cbd5e1;text-decoration:none;font-size:13px;">← View Store</a>
+      <button class="btn-sm btn-danger" onclick="adminLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <!-- Login Box -->
+    <div id="admin-login-box" class="panel active" style="max-width:420px;margin:40px auto;">
+      <h2 style="margin-top:0;">Admin Login</h2>
+      <p style="font-size:13px;color:var(--muted);">Sign in with your Supabase Admin Email & Password.</p>
+      <label>Email</label>
+      <input type="email" id="adm-email" placeholder="admin@example.com">
+      <label>Password</label>
+      <input type="password" id="adm-pass" placeholder="••••••••">
+      <div class="msg" id="adm-login-msg" style="color:#fca5a5;"></div>
+      <button class="btn" style="width:100%;margin-top:12px;" onclick="adminLogin()">Login to Admin</button>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="admin-main" style="display:none;">
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('settings', this)">Site & Branding</button>
+        <button class="tab" onclick="showTab('packages', this)">Packages (Like / Topup / Guild)</button>
+        <button class="tab" onclick="showTab('apis', this)">API Config</button>
+        <button class="tab" onclick="showTab('orders', this)">Orders</button>
+      </div>
+
+      <!-- Tab: Site Settings -->
+      <div id="tab-settings" class="panel active">
+        <h3 style="margin-top:0;">Site Name, Logo, Banner & Telegram Links</h3>
+        <div class="grid2">
+          <div><label>Site Name</label><input id="set-name" value="FF SHOP BD"></div>
+          <div><label>Telegram Channel</label><input id="set-tg-channel" value="@asmods_official"></div>
+          <div><label>Owner Telegram Username</label><input id="set-tg-owner" value="@as_owner99"></div>
+          <div><label>Logo URL</label><input id="set-logo" placeholder="https://..."></div>
+          <div><label>Banner URL</label><input id="set-banner" placeholder="https://..."></div>
+          <div><label>Primary Accent Color</label><input id="set-color" value="#ff5e00"></div>
+        </div>
+        <label>Homepage Notice / Announcement Bar</label>
+        <input id="set-notice" placeholder="Special offer...">
+        <button class="btn" style="margin-top:14px;" onclick="saveSettings()">Save Settings</button>
+        <div id="set-msg" class="msg"></div>
+      </div>
+
+      <!-- Tab: Packages -->
+      <div id="tab-packages" class="panel">
+        <h3 style="margin-top:0;">Add / Update Package</h3>
+        <input type="hidden" id="pkg-id">
+        <div class="grid2">
+          <div><label>Package Name</label><input id="pkg-name" placeholder="e.g. 100 Free Fire Likes"></div>
+          <div><label>Price (BDT ৳)</label><input type="number" id="pkg-price" placeholder="50"></div>
+          <div>
+            <label>System Type</label>
+            <select id="pkg-system">
+              <option value="like">Free Fire Like System (Like API)</option>
+              <option value="topup">Free Fire Diamond Topup System</option>
+              <option value="guild">Guild Glory System</option>
+            </select>
+          </div>
+          <div><label>API Quantity / Amount (Likes / Diamonds / Glory)</label><input type="number" id="pkg-qty" value="100"></div>
+          <div><label>Package Image URL (optional)</label><input id="pkg-img" placeholder="https://..."></div>
+          <div><label>Sort Order</label><input type="number" id="pkg-sort" value="1"></div>
+        </div>
+        <label>Description</label>
+        <input id="pkg-desc" placeholder="Fast automated delivery">
+        <label>Custom Package API Endpoint (optional override)</label>
+        <input id="pkg-api-url" placeholder="https://your-like-api.vercel.app/like">
+        <div style="display:flex;gap:10px;margin-top:14px;">
+          <button class="btn" onclick="savePackage()">Save Package</button>
+          <button class="btn" style="background:#334155;" onclick="clearPkgForm()">Clear</button>
+        </div>
+        <div id="pkg-msg" class="msg"></div>
+
+        <h3 style="margin-top:24px;">All Packages</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Name</th><th>System</th><th>Price</th><th>Qty</th><th>Action</th></tr></thead>
+            <tbody id="adm-packages-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: API Config -->
+      <div id="tab-apis" class="panel">
+        <h3 style="margin-top:0;">System APIs Configuration</h3>
+        <div class="grid2">
+          <div><label>Like API URL</label><input id="api-like-url" placeholder="https://..."></div>
+          <div><label>Like API Key</label><input id="api-like-key" placeholder="secret-key"></div>
+          <div><label>Namecheck API URL</label><input id="api-namecheck-url" placeholder="https://..."></div>
+          <div><label>Diamond Topup API URL</label><input id="api-topup-url" placeholder="https://..."></div>
+          <div><label>Guild Glory API URL</label><input id="api-guild-url" placeholder="https://..."></div>
+          <div><label>NagorikPay API Key (Future)</label><input id="api-nagorik-key" placeholder="Configure later"></div>
+        </div>
+        <button class="btn" style="margin-top:14px;" onclick="saveApiConfig()">Save API Config</button>
+        <div id="api-msg" class="msg"></div>
+      </div>
+
+      <!-- Tab: Orders -->
+      <div id="tab-orders" class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;">Orders</h3>
+          <button class="btn-sm btn-green" onclick="loadOrders()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>ID</th><th>Package</th><th>System</th><th>UID</th><th>Price</th><th>TrxID</th><th>Status</th><th>Update</th></tr></thead>
+            <tbody id="adm-orders-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+let sb = null;
+async function initAdmin() {
+  const res = await fetch('/api/config');
+  const cfg = await res.json();
+  if (cfg.supabaseUrl && cfg.supabaseAnonKey) {
+    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) showDashboard();
+  }
+}
+async function adminLogin() {
+  const email = document.getElementById('adm-email').value.trim();
+  const password = document.getElementById('adm-pass').value;
+  const msg = document.getElementById('adm-login-msg');
+  if (!sb) { msg.textContent = 'Supabase env vars missing.'; return; }
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) { msg.textContent = error.message; return; }
+  showDashboard();
+}
+async function adminLogout() {
+  if (sb) await sb.auth.signOut();
+  location.reload();
+}
+function showDashboard() {
+  document.getElementById('admin-login-box').style.display = 'none';
+  document.getElementById('admin-main').style.display = 'block';
+  loadSettings(); loadPackages(); loadApiConfig(); loadOrders();
+}
+function showTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => { if (p.id.startsWith('tab-')) p.classList.remove('active'); });
+  el.classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+async function loadSettings() {
+  const { data } = await sb.from('site_settings').select('*').eq('id', 1).single();
+  if (!data) return;
+  document.getElementById('set-name').value = data.site_name || 'FF SHOP BD';
+  document.getElementById('set-tg-channel').value = data.telegram_channel || '@asmods_official';
+  document.getElementById('set-tg-owner').value = data.telegram_owner || '@as_owner99';
+  document.getElementById('set-logo').value = data.logo_url || '';
+  document.getElementById('set-banner').value = data.banner_url || '';
+  document.getElementById('set-color').value = data.primary_color || '#ff5e00';
+  document.getElementById('set-notice').value = data.notice || '';
+}
+async function saveSettings() {
+  const payload = {
+    id: 1,
+    site_name: document.getElementById('set-name').value.trim(),
+    telegram_channel: document.getElementById('set-tg-channel').value.trim(),
+    telegram_owner: document.getElementById('set-tg-owner').value.trim(),
+    logo_url: document.getElementById('set-logo').value.trim(),
+    banner_url: document.getElementById('set-banner').value.trim(),
+    primary_color: document.getElementById('set-color').value.trim(),
+    notice: document.getElementById('set-notice').value.trim()
+  };
+  const { error } = await sb.from('site_settings').upsert(payload);
+  document.getElementById('set-msg').textContent = error ? 'Error: ' + error.message : '✅ Settings saved!';
+}
+async function loadPackages() {
+  const { data } = await sb.from('packages').select('*').order('sort_order', { ascending: true });
+  const tb = document.getElementById('adm-packages-tbody');
+  tb.innerHTML = (data || []).map(p => `
+    <tr>
+      <td>${p.name}</td>
+      <td>${p.system_type}</td>
+      <td>৳${p.price}</td>
+      <td>${p.quantity || 0}</td>
+      <td>
+        <button class="btn-sm btn-green" onclick='editPkg(${JSON.stringify(p).replace(/'/g,"&apos;")})'>Edit</button>
+        <button class="btn-sm btn-danger" onclick="delPkg('${p.id}')">Del</button>
+      </td>
+    </tr>`).join('');
+}
+function editPkg(p) {
+  document.getElementById('pkg-id').value = p.id;
+  document.getElementById('pkg-name').value = p.name;
+  document.getElementById('pkg-price').value = p.price;
+  document.getElementById('pkg-system').value = p.system_type;
+  document.getElementById('pkg-qty').value = p.quantity || 100;
+  document.getElementById('pkg-img').value = p.image_url || '';
+  document.getElementById('pkg-sort').value = p.sort_order || 1;
+  document.getElementById('pkg-desc').value = p.description || '';
+  document.getElementById('pkg-api-url').value = p.custom_api_url || '';
+}
+function clearPkgForm() {
+  document.getElementById('pkg-id').value = '';
+  ['pkg-name','pkg-price','pkg-img','pkg-desc','pkg-api-url'].forEach(id => document.getElementById(id).value = '');
+}
+async function savePackage() {
+  const id = document.getElementById('pkg-id').value;
+  const payload = {
+    name: document.getElementById('pkg-name').value.trim(),
+    price: Number(document.getElementById('pkg-price').value || 0),
+    system_type: document.getElementById('pkg-system').value,
+    quantity: Number(document.getElementById('pkg-qty').value || 100),
+    image_url: document.getElementById('pkg-img').value.trim(),
+    sort_order: Number(document.getElementById('pkg-sort').value || 1),
+    description: document.getElementById('pkg-desc').value.trim(),
+    custom_api_url: document.getElementById('pkg-api-url').value.trim(),
+    is_active: true
+  };
+  const { error } = id
+    ? await sb.from('packages').update(payload).eq('id', id)
+    : await sb.from('packages').insert(payload);
+  document.getElementById('pkg-msg').textContent = error ? 'Error: ' + error.message : '✅ Package saved!';
+  clearPkgForm();
+  loadPackages();
+}
+async function delPkg(id) {
+  if (!confirm('Delete this package?')) return;
+  await sb.from('packages').delete().eq('id', id);
+  loadPackages();
+}
+async function loadApiConfig() {
+  const { data } = await sb.from('api_configs').select('*').eq('id', 1).single();
+  if (!data) return;
+  document.getElementById('api-like-url').value = data.like_api_url || '';
+  document.getElementById('api-like-key').value = data.like_api_key || '';
+  document.getElementById('api-namecheck-url').value = data.namecheck_api_url || '';
+  document.getElementById('api-topup-url').value = data.topup_api_url || '';
+  document.getElementById('api-guild-url').value = data.guild_api_url || '';
+  document.getElementById('api-nagorik-key').value = data.nagorikpay_api_key || '';
+}
+async function saveApiConfig() {
+  const payload = {
+    id: 1,
+    like_api_url: document.getElementById('api-like-url').value.trim(),
+    like_api_key: document.getElementById('api-like-key').value.trim(),
+    namecheck_api_url: document.getElementById('api-namecheck-url').value.trim(),
+    topup_api_url: document.getElementById('api-topup-url').value.trim(),
+    guild_api_url: document.getElementById('api-guild-url').value.trim(),
+    nagorikpay_api_key: document.getElementById('api-nagorik-key').value.trim()
+  };
+  const { error } = await sb.from('api_configs').upsert(payload);
+  document.getElementById('api-msg').textContent = error ? 'Error: ' + error.message : '✅ API Config saved!';
+}
+async function loadOrders() {
+  const { data } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
+  const tb = document.getElementById('adm-orders-tbody');
+  tb.innerHTML = (data || []).map(o => `
+    <tr>
+      <td>#${o.id}</td>
+      <td>${o.package_name || ''}</td>
+      <td>${o.system_type}</td>
+      <td>${o.target_uid}</td>
+      <td>৳${o.price}</td>
+      <td>${o.trx_id || '-'}</td>
+      <td><strong>${o.status}</strong></td>
+      <td>
+        <select onchange="updateOrderStatus('${o.id}', this.value)" style="width:auto;padding:4px 6px;">
+          <option ${o.status==='pending'?'selected':''} value="pending">pending</option>
+          <option ${o.status==='processing'?'selected':''} value="processing">processing</option>
+          <option ${o.status==='completed'?'selected':''} value="completed">completed</option>
+          <option ${o.status==='cancelled'?'selected':''} value="cancelled">cancelled</option>
+        </select>
+      </td>
+    </tr>`).join('');
+}
+async function updateOrderStatus(id, status) {
+  await sb.from('orders').update({ status }).eq('id', id);
+  loadOrders();
+}
+document.addEventListener('DOMContentLoaded', initAdmin);
+</script>
+</body>
+</html>
